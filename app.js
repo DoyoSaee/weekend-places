@@ -243,7 +243,7 @@ function makeCard(p, i, { showRegion = false } = {}) {
   const sub = document.createElement("div");
   sub.className = "card-sub";
   // 실내 장소는 kind 앞에 작은 「실내」 배지
-  if (p.indoor) {
+  if (p.indoor === true) {
     const badge = document.createElement("span");
     badge.className = "badge";
     badge.textContent = "실내";
@@ -345,7 +345,7 @@ function showRegion(region, { animate = true } = {}) {
   clearGeoSelection();
   listEl.innerHTML = "";
   const inRegion = data.places.filter((p) => p.region === region);
-  const places = indoorOnly ? inRegion.filter((p) => p.indoor) : inRegion;
+  const places = indoorOnly ? inRegion.filter((p) => p.indoor === true) : inRegion;
   if (inRegion.length === 0) listEl.appendChild(note("아직 등록된 곳이 없어요"));
   else if (places.length === 0) listEl.appendChild(note("이 지역엔 실내 장소가 없어요"));
   renderPlaces(places);
@@ -379,7 +379,7 @@ function renderSearch({ fit = true } = {}) {
   }
 
   const matched = data.places.filter((p) => [p.name, p.desc, p.kind].some((v) => norm(v).includes(q)));
-  const hits = indoorOnly ? matched.filter((p) => p.indoor) : matched;
+  const hits = indoorOnly ? matched.filter((p) => p.indoor === true) : matched;
   if (hits.length === 0) {
     const msg = matched.length > 0 ? "실내 장소 중엔 없어요" : "목록에 없어요 · Enter로 지도에서 찾기";
     if (!(geoForThis && geo.results)) listEl.appendChild(note(msg));
@@ -453,8 +453,12 @@ searchInput.addEventListener("keydown", (e) => {
 indoorToggle.addEventListener("click", () => {
   indoorOnly = !indoorOnly;
   indoorToggle.setAttribute("aria-pressed", indoorOnly ? "true" : "false");
+  // 고른 장소가 거른 뒤에도 목록에 남아 있으면 선택·장소 상자를 그대로 유지
+  const keep = current.places[current.selected];
   if (searchInput.value) renderSearch();
   else showRegion(activeRegion);
+  const idx = keep ? current.places.indexOf(keep) : -1;
+  if (idx >= 0) select(idx, { scroll: true });
 });
 
 searchClear.addEventListener("click", () => {
