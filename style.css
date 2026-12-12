@@ -1,1 +1,19 @@
 :root { --accent: #2563eb; }
+
+/* 「실내만」 토글 — 공통 버튼 규격(높이 32 · 14px/500 · radius-sm · 테두리 border, 켜면 foreground 바탕) */
+.filter-row { display: flex; margin: 0 0 12px; }
+.indoor-toggle {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.indoor-toggle:hover { background: var(--hover); }
+.indoor-toggle[aria-pressed="true"] { background: var(--foreground); border-color: var(--foreground); color: #fff; }
+/* 카드 둘째 줄의 「실내」 배지 — 줄 높이(20px)를 넘지 않게 */
+.card-sub .badge { margin-right: 6px; line-height: 14px; vertical-align: top; }

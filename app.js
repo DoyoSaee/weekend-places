@@ -15,6 +15,7 @@ const listEl = document.querySelector(".card-list");
 const searchInput = document.querySelector(".search-input");
 const searchClear = document.querySelector(".search-clear");
 const searchSpinner = document.querySelector(".search-spinner");
+const indoorToggle = document.querySelector(".indoor-toggle");
 const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
 
 const map = new maplibregl.Map({
@@ -81,6 +82,8 @@ const SEARCH_ICON =
 
 let data = { regions: [], places: [] };
 let activeRegion = null;
+// 「실내만」 켜면 indoor:true 인 곳만 (지역 보기·검색 둘 다)
+let indoorOnly = false;
 // 지금 목록에 보이는 장소들 (지역 보기든 검색이든)
 let current = { places: [], markers: [], cards: [], selected: -1 };
 // 지도 검색(Nominatim) 상태
@@ -239,7 +242,14 @@ function makeCard(p, i, { showRegion = false } = {}) {
 
   const sub = document.createElement("div");
   sub.className = "card-sub";
-  sub.textContent = `${p.kind} · ${p.desc}`;
+  // 실내 장소는 kind 앞에 작은 「실내」 배지
+  if (p.indoor === true) {
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "실내";
+    sub.appendChild(badge);
+  }
+  sub.append(`${p.kind} · ${p.desc}`);
 
   body.append(top, sub);
   li.append(num, body);
@@ -334,11 +344,13 @@ function showRegion(region, { animate = true } = {}) {
 
   clearGeoSelection();
   listEl.innerHTML = "";
-  const places = data.places.filter((p) => p.region === region);
-  if (places.length === 0) listEl.appendChild(note("아직 등록된 곳이 없어요"));
+  const inRegion = data.places.filter((p) => p.region === region);
+  const places = indoorOnly ? inRegion.filter((p) => p.indoor === true) : inRegion;
+  if (inRegion.length === 0) listEl.appendChild(note("아직 등록된 곳이 없어요"));
+  else if (places.length === 0) listEl.appendChild(note("이 지역엔 실내 장소가 없어요"));
   renderPlaces(places);
 
-  const view = regionView(region);
+  const view = boundsOf(places) || regionView(region);
   if (view) map.fitBounds(view, { padding: 60, maxZoom: 15, duration: animate ? 800 : 0 });
 }
 
@@ -366,9 +378,11 @@ function renderSearch({ fit = true } = {}) {
     geo.results.forEach((r) => listEl.appendChild(makeGeoCard(r)));
   }
 
-  const hits = data.places.filter((p) => [p.name, p.desc, p.kind].some((v) => norm(v).includes(q)));
+  const matched = data.places.filter((p) => [p.name, p.desc, p.kind].some((v) => norm(v).includes(q)));
+  const hits = indoorOnly ? matched.filter((p) => p.indoor === true) : matched;
   if (hits.length === 0) {
-    if (!(geoForThis && geo.results)) listEl.appendChild(note("목록에 없어요 · Enter로 지도에서 찾기"));
+    const msg = matched.length > 0 ? "실내 장소 중엔 없어요" : "목록에 없어요 · Enter로 지도에서 찾기";
+    if (!(geoForThis && geo.results)) listEl.appendChild(note(msg));
   } else if (geoForThis && geo.results) {
     const title = document.createElement("li");
     title.className = "list-label";
@@ -436,6 +450,17 @@ searchInput.addEventListener("keydown", (e) => {
     clearSearch();
   }
 });
+indoorToggle.addEventListener("click", () => {
+  indoorOnly = !indoorOnly;
+  indoorToggle.setAttribute("aria-pressed", indoorOnly ? "true" : "false");
+  // 고른 장소가 거른 뒤에도 목록에 남아 있으면 선택·장소 상자를 그대로 유지
+  const keep = current.places[current.selected];
+  if (searchInput.value) renderSearch();
+  else showRegion(activeRegion);
+  const idx = keep ? current.places.indexOf(keep) : -1;
+  if (idx >= 0) select(idx, { scroll: true });
+});
+
 searchClear.addEventListener("click", () => {
   clearSearch();
   searchInput.focus();
