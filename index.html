@@ -18,6 +18,12 @@
         <h1 class="app-title">주말 어디갈까</h1>
         <p class="app-intro">이번 주말, 어디로 떠나 볼까?</p>
       </header>
+      <div class="search">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="search-input" type="text" placeholder="장소 이름이나 종류로 찾기" aria-label="장소 찾기" autocomplete="off">
+        <span class="search-spinner" hidden></span>
+        <button class="search-clear" type="button" aria-label="검색 지우기" hidden>✕</button>
+      </div>
       <nav class="region-tabs" aria-label="지역 고르기"></nav>
       <ul class="card-list"></ul>
     </aside>

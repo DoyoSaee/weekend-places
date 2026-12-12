@@ -1,4 +1,5 @@
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
+const NOMINATIM = "https://nominatim.openstreetmap.org/search";
 
 // 지역 전체 범위 [서남, 동북] — 미니맵·빈 지역 보기에 쓴다
 const REGION_BOUNDS = {
@@ -10,6 +11,9 @@ const REGION_BOUNDS = {
 
 const tabsEl = document.querySelector(".region-tabs");
 const listEl = document.querySelector(".card-list");
+const searchInput = document.querySelector(".search-input");
+const searchClear = document.querySelector(".search-clear");
+const searchSpinner = document.querySelector(".search-spinner");
 const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
 
 const map = new maplibregl.Map({
@@ -52,19 +56,32 @@ function emptyFC() {
   return { type: "FeatureCollection", features: [] };
 }
 
+const SEARCH_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+
 let data = { regions: [], places: [] };
-let current = { region: null, places: [], markers: [], cards: [], selected: -1 };
+let activeRegion = null;
+// 지금 목록에 보이는 장소들 (지역 보기든 검색이든)
+let current = { places: [], markers: [], cards: [], selected: -1 };
+// 지도 검색(Nominatim) 상태
+const geoCache = new Map();
+let geo = { query: "", results: null, status: "idle" }; // status: idle | loading | error
+let geoMarker = null;
 
 function hasCoord(p) {
   return typeof p.lat === "number" && typeof p.lng === "number";
 }
 
-function regionView(region, places) {
+function boundsOf(places) {
   const withCoord = places.filter(hasCoord);
-  if (withCoord.length === 0) return REGION_BOUNDS[region] || null;
+  if (withCoord.length === 0) return null;
   const b = new maplibregl.LngLatBounds();
   withCoord.forEach((p) => b.extend([p.lng, p.lat]));
   return b;
+}
+
+function regionView(region) {
+  return boundsOf(data.places.filter((p) => p.region === region)) || REGION_BOUNDS[region] || null;
 }
 
 function updateMini() {
@@ -86,7 +103,16 @@ function updateMini() {
 }
 map.on("move", updateMini);
 
+function clearGeoSelection() {
+  if (geoMarker) {
+    geoMarker.remove();
+    geoMarker = null;
+  }
+  listEl.querySelectorAll(".card.is-geo.is-selected").forEach((c) => c.classList.remove("is-selected"));
+}
+
 function select(i, { scroll = false } = {}) {
+  clearGeoSelection();
   current.selected = i;
   current.cards.forEach((c, j) => c.classList.toggle("is-selected", j === i));
   current.markers.forEach((m) => m.getElement().classList.toggle("is-selected", m.idx === i));
@@ -97,7 +123,7 @@ function select(i, { scroll = false } = {}) {
 
   const p = current.places[i];
   if (hasCoord(p)) {
-    const area = REGION_BOUNDS[p.region] || regionView(p.region, current.places);
+    const area = REGION_BOUNDS[p.region] || regionView(p.region);
     if (area) mini.fitBounds(area, { padding: 8, duration: 0 });
     map.flyTo({ center: [p.lng, p.lat], zoom: 15, duration: 1200 });
   }
@@ -105,14 +131,16 @@ function select(i, { scroll = false } = {}) {
   updateMini();
 }
 
-// 미니맵을 누르면 그 지역 전체 보기
+// 미니맵을 누르면 고른 곳이 속한 지역 전체 보기
 miniEl.addEventListener("click", () => {
-  const view = regionView(current.region, current.places);
+  const p = current.places[current.selected];
+  if (!p) return;
+  const view = regionView(p.region);
   select(-1);
   if (view) map.fitBounds(view, { padding: 60, maxZoom: 15 });
 });
 
-function makeCard(p, i) {
+function makeCard(p, i, { showRegion = false } = {}) {
   const li = document.createElement("li");
   li.className = "card";
   li.tabIndex = 0;
@@ -130,6 +158,12 @@ function makeCard(p, i) {
   name.className = "card-name";
   name.textContent = p.name;
   top.appendChild(name);
+  if (showRegion) {
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = p.region;
+    top.appendChild(badge);
+  }
   if (p.source) {
     const src = document.createElement("a");
     src.className = "card-src";
@@ -154,26 +188,62 @@ function makeCard(p, i) {
   return li;
 }
 
-function showRegion(region, { animate = true } = {}) {
-  for (const btn of tabsEl.querySelectorAll("button")) {
-    btn.setAttribute("aria-pressed", btn.textContent === region ? "true" : "false");
-  }
+function makeGeoCard(r) {
+  const li = document.createElement("li");
+  li.className = "card is-geo";
+  li.tabIndex = 0;
 
+  const icon = document.createElement("span");
+  icon.className = "card-icon";
+  icon.innerHTML = SEARCH_ICON;
+
+  const body = document.createElement("div");
+  body.className = "card-body";
+  const top = document.createElement("div");
+  top.className = "card-top";
+  const name = document.createElement("span");
+  name.className = "card-name";
+  name.textContent = r.name || r.display_name.split(",")[0];
+  top.appendChild(name);
+  const sub = document.createElement("div");
+  sub.className = "card-sub";
+  sub.textContent = r.display_name;
+  body.append(top, sub);
+  li.append(icon, body);
+
+  const go = () => {
+    select(-1);
+    li.classList.add("is-selected");
+    const lngLat = [Number(r.lon), Number(r.lat)];
+    const el = document.createElement("div");
+    el.className = "pin is-geo";
+    el.innerHTML = SEARCH_ICON;
+    el.title = name.textContent;
+    geoMarker = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(map);
+    map.flyTo({ center: lngLat, zoom: 15, duration: 1200 });
+  };
+  li.addEventListener("click", go);
+  li.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") go();
+  });
+  return li;
+}
+
+function note(text) {
+  const li = document.createElement("li");
+  li.className = "empty";
+  li.textContent = text;
+  return li;
+}
+
+// 장소 목록을 카드+핀으로 그리고, 핀이 다 보이게 맞춘다
+function renderPlaces(places, { showRegion = false } = {}) {
   current.markers.forEach((m) => m.remove());
-  const places = data.places.filter((p) => p.region === region);
-  current = { region, places, markers: [], cards: [], selected: -1 };
-  listEl.innerHTML = "";
+  current = { places, markers: [], cards: [], selected: -1 };
   updateMini();
 
-  if (places.length === 0) {
-    const li = document.createElement("li");
-    li.className = "empty";
-    li.textContent = "아직 등록된 곳이 없어요";
-    listEl.appendChild(li);
-  }
-
   places.forEach((p, i) => {
-    const card = makeCard(p, i);
+    const card = makeCard(p, i, { showRegion });
     listEl.appendChild(card);
     current.cards.push(card);
 
@@ -191,10 +261,123 @@ function showRegion(region, { animate = true } = {}) {
       current.markers.push(marker);
     }
   });
+}
 
-  const view = regionView(region, places);
+function showRegion(region, { animate = true } = {}) {
+  activeRegion = region;
+  tabsEl.classList.remove("is-searching");
+  for (const btn of tabsEl.querySelectorAll("button")) {
+    btn.setAttribute("aria-pressed", btn.textContent === region ? "true" : "false");
+  }
+
+  clearGeoSelection();
+  listEl.innerHTML = "";
+  const places = data.places.filter((p) => p.region === region);
+  if (places.length === 0) listEl.appendChild(note("아직 등록된 곳이 없어요"));
+  renderPlaces(places);
+
+  const view = regionView(region);
   if (view) map.fitBounds(view, { padding: 60, maxZoom: 15, duration: animate ? 800 : 0 });
 }
+
+// ── 검색 ──
+function norm(s) {
+  return String(s || "").replace(/\s+/g, "").toLowerCase();
+}
+
+function renderSearch({ fit = true } = {}) {
+  const q = norm(searchInput.value);
+  tabsEl.classList.add("is-searching");
+  clearGeoSelection();
+  listEl.innerHTML = "";
+
+  // 지도 검색 결과 묶음 (Enter를 누른 같은 검색어일 때만)
+  const geoForThis = geo.query === q;
+  if (geoForThis && geo.status === "error") {
+    listEl.appendChild(note("지도 검색이 잠깐 안 돼요"));
+  } else if (geoForThis && geo.results) {
+    const title = document.createElement("li");
+    title.className = "list-label";
+    title.textContent = "지도 검색 결과";
+    listEl.appendChild(title);
+    if (geo.results.length === 0) listEl.appendChild(note("지도에서도 못 찾았어요"));
+    geo.results.forEach((r) => listEl.appendChild(makeGeoCard(r)));
+  }
+
+  const hits = data.places.filter((p) => [p.name, p.desc, p.kind].some((v) => norm(v).includes(q)));
+  if (hits.length === 0) {
+    if (!(geoForThis && geo.results)) listEl.appendChild(note("목록에 없어요 · Enter로 지도에서 찾기"));
+  } else if (geoForThis && geo.results) {
+    const title = document.createElement("li");
+    title.className = "list-label";
+    title.textContent = "목록";
+    listEl.appendChild(title);
+  }
+  renderPlaces(hits, { showRegion: true });
+
+  const view = boundsOf(hits);
+  if (fit && view) map.fitBounds(view, { padding: 60, maxZoom: 15 });
+}
+
+function clearSearch() {
+  searchInput.value = "";
+  searchClear.hidden = true;
+  geo = { query: "", results: null, status: "idle" };
+  setLoading(false);
+  showRegion(activeRegion);
+}
+
+function setLoading(on) {
+  searchSpinner.hidden = !on;
+}
+
+async function searchMap() {
+  const raw = searchInput.value.trim();
+  const q = norm(raw);
+  if (!q) return;
+
+  if (geoCache.has(q)) {
+    geo = { query: q, results: geoCache.get(q), status: "idle" };
+    renderSearch({ fit: false });
+    return;
+  }
+
+  setLoading(true);
+  try {
+    const url = `${NOMINATIM}?format=jsonv2&countrycodes=kr&limit=5&accept-language=ko&q=${encodeURIComponent(raw)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status);
+    const results = await res.json();
+    geoCache.set(q, results);
+    if (norm(searchInput.value) === q) geo = { query: q, results, status: "idle" };
+  } catch {
+    if (norm(searchInput.value) === q) geo = { query: q, results: null, status: "error" };
+  } finally {
+    setLoading(false);
+  }
+  if (norm(searchInput.value) === q) renderSearch({ fit: false });
+}
+
+searchInput.addEventListener("input", () => {
+  searchClear.hidden = searchInput.value === "";
+  if (norm(searchInput.value) === "") {
+    clearSearch();
+    return;
+  }
+  renderSearch();
+});
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.isComposing) {
+    e.preventDefault();
+    searchMap();
+  } else if (e.key === "Escape") {
+    clearSearch();
+  }
+});
+searchClear.addEventListener("click", () => {
+  clearSearch();
+  searchInput.focus();
+});
 
 fetch("data/places.json")
   .then((res) => res.json())
@@ -204,7 +387,14 @@ fetch("data/places.json")
       const btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = region;
-      btn.addEventListener("click", () => showRegion(region));
+      btn.addEventListener("click", () => {
+        if (searchInput.value) {
+          searchInput.value = "";
+          searchClear.hidden = true;
+          geo = { query: "", results: null, status: "idle" };
+        }
+        showRegion(region);
+      });
       tabsEl.appendChild(btn);
     }
     if (data.regions.length > 0) showRegion(data.regions[0], { animate: false });
