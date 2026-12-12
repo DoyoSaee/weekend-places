@@ -1,0 +1,21 @@
+{
+  "regions": ["서울", "부산", "강릉", "제주"],
+  "places": [
+    { "region": "서울", "name": "경복궁", "desc": "조선의 첫 궁궐, 근정전과 경회루", "kind": "궁궐", "source": "https://mediahub.seoul.go.kr/archives/2018883" },
+    { "region": "서울", "name": "북촌한옥마을", "desc": "한옥 골목을 걷는 조용한 산책", "kind": "마을", "source": "https://mediahub.seoul.go.kr/archives/2018883" },
+    { "region": "서울", "name": "남산 N서울타워", "desc": "서울 전경과 야경을 한눈에", "kind": "전망대", "source": "https://mediahub.seoul.go.kr/archives/179422" },
+    { "region": "서울", "name": "서울숲", "desc": "도심 속 넓은 숲과 산책길", "kind": "공원", "source": "https://mediahub.seoul.go.kr/archives/2018883" },
+    { "region": "서울", "name": "관악산", "desc": "서울 남쪽에서 오르는 바위산", "kind": "산", "source": "https://mediahub.seoul.go.kr/archives/2018883" },
+    { "region": "부산", "name": "해운대해수욕장", "desc": "부산을 대표하는 넓은 바다", "kind": "바다", "source": "https://www.wikitree.co.kr/articles/393423" },
+    { "region": "부산", "name": "태종대", "desc": "영도 끝 절벽 따라 걷는 해안 공원", "kind": "공원", "source": "https://www.wikitree.co.kr/articles/393423" },
+    { "region": "부산", "name": "감천문화마을", "desc": "산비탈 알록달록 집들의 마을", "kind": "마을", "source": "https://www.wikitree.co.kr/articles/393423" },
+    { "region": "부산", "name": "해동용궁사", "desc": "바닷가 절벽 위에 지은 절", "kind": "사찰", "source": "https://v.daum.net/v/U68KqnFY4X" },
+    { "region": "부산", "name": "송도해수욕장", "desc": "케이블카와 구름다리가 있는 바다", "kind": "바다", "source": "https://www.wikitree.co.kr/articles/393423" },
+    { "region": "부산", "name": "자갈치시장", "desc": "부산 바다 냄새 가득한 수산시장", "kind": "시장", "source": "https://www.wikitree.co.kr/articles/393423" },
+    { "region": "강릉", "name": "경포대", "desc": "관동팔경 중 하나, 호수 옆 누각", "kind": "누각", "source": "https://travelmapjourney.com/gangneung-one-day-trip-sunrise-cafe/" },
+    { "region": "강릉", "name": "오죽헌", "desc": "신사임당과 율곡 이이가 난 집", "kind": "고택", "source": "https://lady.khan.co.kr/finance/article/200908061518261" },
+    { "region": "강릉", "name": "안목해변 커피거리", "desc": "바다 보며 커피 한잔하는 거리", "kind": "거리", "source": "https://travelmapjourney.com/gangneung-one-day-trip-sunrise-cafe/" },
+    { "region": "강릉", "name": "정동진", "desc": "바다와 가장 가까운 기차역", "kind": "바다", "source": "https://lady.khan.co.kr/finance/article/200908061518261" },
+    { "region": "강릉", "name": "선교장", "desc": "옛 양반가의 큰 한옥과 정자", "kind": "고택", "source": "https://lady.khan.co.kr/finance/article/200908061518261" }
+  ]
+}
