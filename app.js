@@ -24,11 +24,30 @@ const map = new maplibregl.Map({
 });
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
-// ── 미니맵: 좌상단, 고른 곳의 지역 전체 + 큰 지도 보는 범위 상자 + 점 ──
-const miniEl = document.createElement("div");
-miniEl.className = "minimap is-hidden";
-miniEl.title = "지역 전체 보기";
-map.getContainer().appendChild(miniEl);
+// ── 장소 상자: 좌상단, [사진] [위치] 탭 ──
+// 사진 = 위키미디어 대표 장면(데이터에 미리 넣어 둔 image), 위치 = 미니맵(지역 전체 + 큰 지도 보는 범위 상자 + 점)
+const boxEl = document.createElement("div");
+boxEl.className = "place-box is-hidden";
+boxEl.dataset.tab = "map";
+boxEl.innerHTML = `
+  <div class="place-box-tabs" role="tablist" hidden>
+    <button type="button" data-tab="photo" aria-pressed="false">사진</button>
+    <button type="button" data-tab="map" aria-pressed="true">위치</button>
+  </div>
+  <div class="place-box-view">
+    <figure class="place-photo"><img alt=""></figure>
+    <div class="minimap" title="지역 전체 보기"></div>
+  </div>
+  <div class="place-caption">
+    <span class="place-name"></span>
+    <a class="place-credit" target="_blank" rel="noopener"></a>
+  </div>`;
+map.getContainer().appendChild(boxEl);
+const boxTabs = boxEl.querySelector(".place-box-tabs");
+const photoImg = boxEl.querySelector(".place-photo img");
+const boxName = boxEl.querySelector(".place-name");
+const boxCredit = boxEl.querySelector(".place-credit");
+const miniEl = boxEl.querySelector(".minimap");
 
 const mini = new maplibregl.Map({
   container: miniEl,
@@ -85,10 +104,51 @@ function regionView(region) {
   return boundsOf(data.places.filter((p) => p.region === region)) || REGION_BOUNDS[region] || null;
 }
 
+function setBoxTab(tab) {
+  boxEl.dataset.tab = tab;
+  boxTabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === tab ? "true" : "false"));
+  if (tab === "map") {
+    mini.resize();
+    updateMini();
+  }
+}
+boxTabs.addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (btn) setBoxTab(btn.dataset.tab);
+});
+
+// 사진이 있으면 사진 탭부터, 없거나 못 불러오면 위치만
+function fillPlaceBox(p) {
+  boxName.textContent = p.name;
+  photoImg.classList.remove("is-loaded");
+  if (!p.image) {
+    photoImg.removeAttribute("src");
+    boxTabs.hidden = true;
+    setBoxTab("map");
+    return;
+  }
+  const src = p.image.src;
+  photoImg.alt = `${p.name} 사진`;
+  photoImg.onload = () => {
+    if (photoImg.getAttribute("src") === src) photoImg.classList.add("is-loaded");
+  };
+  photoImg.onerror = () => {
+    if (photoImg.getAttribute("src") !== src) return;
+    boxTabs.hidden = true;
+    setBoxTab("map");
+  };
+  photoImg.src = src;
+  boxCredit.href = p.image.page;
+  boxCredit.textContent = `사진: ${p.image.author} · ${p.image.license}`;
+  boxCredit.title = boxCredit.textContent;
+  boxTabs.hidden = false;
+  setBoxTab("photo");
+}
+
 function updateMini() {
   const p = current.places[current.selected];
   const show = Boolean(p && hasCoord(p));
-  miniEl.classList.toggle("is-hidden", !show);
+  boxEl.classList.toggle("is-hidden", !show);
   if (!show || !miniReady) return;
 
   const b = map.getBounds();
@@ -126,6 +186,7 @@ function select(i, { scroll = false } = {}) {
   if (hasCoord(p)) {
     const area = REGION_BOUNDS[p.region] || regionView(p.region);
     if (area) mini.fitBounds(area, { padding: 8, duration: 0 });
+    fillPlaceBox(p);
     map.flyTo({ center: [p.lng, p.lat], zoom: 15, duration: 1200 });
   }
   if (scroll) current.cards[i].scrollIntoView({ behavior: "smooth", block: "nearest" });
