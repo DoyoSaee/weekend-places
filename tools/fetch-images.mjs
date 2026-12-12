@@ -20,6 +20,8 @@ const TITLES = {
   "송도해수욕장": "송도해수욕장 (부산)",
   "소금강": "명주 청학동 소금강",
   "자라섬": "자라섬",
+  "대포동 해안 주상절리": "제주 중문·대포 해안 주상절리대",
+  "성읍민속마을": "제주 성읍마을",
 };
 
 // 대표 사진 대신 직접 고른 파일 (이유)
@@ -34,6 +36,8 @@ const FILES = {
   서울대공원: "2014년 8월 31일 경기도 과천시 서울대공원 저수지.jpg", // 대표 사진이 동물원 간판
   광명동굴: "20230902 Gwangmyeong Cave 004.jpg", // 대표 사진이 입구와 사람들
   두물머리: "두물머리 (4).JPG", // 문서에 대표 사진 없음 → 느티나무와 강
+  우도: "Udo, Jeju Province, South Korea 15.jpg", // 대표 사진이 위성사진 → 우도봉 항공사진
+  동문시장: "Dongmun Market 01.JPG", // 문서(동문재래시장) 대표 사진이 입구 간판 위주 → 귤 가게 골목
 };
 
 // 맞는 자유 사진을 못 찾은 곳
@@ -65,6 +69,7 @@ function cleanAuthor(html) {
     .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/\((talk|토론)[^)]*\)?/gi, "")
     .replace(/\(\s*https?:[^)]*\)?/gi, "")
+    .replace(/\s+This (photo|image|file)\b.*$/i, "")
     .replace(/\s+/g, " ")
     .trim();
   if (/^(unknown author)+$/i.test(s.replace(/\s/g, "")) || /^unknown/i.test(s)) s = "작자 미상";
