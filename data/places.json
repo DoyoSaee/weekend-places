@@ -40,6 +40,16 @@
     { "region": "경기도", "name": "안성팜랜드", "desc": "동물과 만나는 넓은 체험 목장", "kind": "목장", "source": "https://m.go.seoul.co.kr/news/2022/12/13/20221213500139", "lat": 36.9919657, "lng": 127.1934818 },
     { "region": "경기도", "name": "두물머리", "desc": "남한강과 북한강이 만나는 물가", "kind": "강", "source": "https://m.go.seoul.co.kr/news/2022/12/13/20221213500139", "lat": 37.532773, "lng": 127.3159344 },
     { "region": "경기도", "name": "자라섬", "desc": "북한강에 떠 있는 가평의 섬", "kind": "섬", "source": "https://m.go.seoul.co.kr/news/2022/12/13/20221213500139", "lat": 37.8140233, "lng": 127.5279843 },
-    { "region": "경기도", "name": "재인폭포", "desc": "현무암 협곡 속 연천의 폭포", "kind": "폭포", "source": "https://m.go.seoul.co.kr/news/2022/12/13/20221213500139", "lat": 38.0767494, "lng": 127.1431782 }
+    { "region": "경기도", "name": "재인폭포", "desc": "현무암 협곡 속 연천의 폭포", "kind": "폭포", "source": "https://m.go.seoul.co.kr/news/2022/12/13/20221213500139", "lat": 38.0767494, "lng": 127.1431782 },
+    { "region": "제주", "name": "한라산", "desc": "제주 한가운데 솟은 남한 최고봉", "kind": "산", "source": "https://www.khan.co.kr/article/20111112103550A/", "lat": 33.361431, "lng": 126.529419 },
+    { "region": "제주", "name": "성산일출봉", "desc": "정상 해돋이로 이름난 수성화산", "kind": "오름", "source": "https://m.seoul.co.kr/news/2011/11/12/20111112800013", "lat": 33.4588891, "lng": 126.9408178 },
+    { "region": "제주", "name": "만장굴", "desc": "거문오름 용암이 만든 용암동굴", "kind": "동굴", "source": "https://m.seoul.co.kr/news/2011/11/12/20111112800013", "lat": 33.528254, "lng": 126.7701281 },
+    { "region": "제주", "name": "우도", "desc": "성산포 건너편, 소를 닮은 섬", "kind": "섬", "source": "https://bravo.etoday.co.kr/view/atc_view/10075", "lat": 33.5072572, "lng": 126.9550015 },
+    { "region": "제주", "name": "동문시장", "desc": "제주에서 가장 오래된 상설시장", "kind": "시장", "source": "https://viva100.com/article/20260504500522", "lat": 33.5122386, "lng": 126.5275862 },
+    { "region": "제주", "name": "협재해수욕장", "desc": "얕고 완만한 한림의 대표 해변", "kind": "바다", "source": "https://viva100.com/article/20260504500522", "lat": 33.395112, "lng": 126.2402796 },
+    { "region": "제주", "name": "용머리해안", "desc": "용이 바다로 뛰어드는 듯한 화산 지형", "kind": "해안", "source": "https://m.seoul.co.kr/news/2011/11/12/20111112800013", "lat": 33.2318224, "lng": 126.3146766 },
+    { "region": "제주", "name": "대포동 해안 주상절리", "desc": "해안 2km에 늘어선 돌기둥 절벽", "kind": "절벽", "source": "https://m.seoul.co.kr/news/2011/11/12/20111112800013", "lat": 33.2369581, "lng": 126.4241253 },
+    { "region": "제주", "name": "정방폭포", "desc": "물줄기가 바다로 떨어지는 해안 폭포", "kind": "폭포", "source": "https://m.seoul.co.kr/news/2011/11/12/20111112800013", "lat": 33.2448578, "lng": 126.5715451 },
+    { "region": "제주", "name": "성읍민속마을", "desc": "옛 정의현 읍성과 초가가 남은 마을", "kind": "마을", "source": "https://www.kukinews.com/article/view/kuk201911070294", "lat": 33.3868847, "lng": 126.8015706 }
   ]
 }
