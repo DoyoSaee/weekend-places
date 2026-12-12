@@ -16,4 +16,4 @@
 .indoor-toggle:hover { background: var(--hover); }
 .indoor-toggle[aria-pressed="true"] { background: var(--foreground); border-color: var(--foreground); color: #fff; }
 /* 카드 둘째 줄의 「실내」 배지 — 줄 높이(20px)를 넘지 않게 */
-.card-sub .badge { margin-right: 6px; line-height: 14px; vertical-align: 1px; }
+.card-sub .badge { margin-right: 6px; line-height: 14px; vertical-align: top; }
